@@ -2,7 +2,7 @@
 
 This is a full-stack web app I built to centralize and display college events. The goal was to create a platform where students can easily discover and track events on campus, from academic workshops to social and athletic activities. The app is designed to be fast, responsive, and intuitive, so it feels natural for real student use.
 
-**Live demo:** [https://domrsny.dev](https://domrsny.dev)
+**Live demo:** [https://domrsny.com](https://domrsny.com)
 
 ---
 
