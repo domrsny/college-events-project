@@ -20,7 +20,6 @@ const BookEvent = ({ eventId, slug}: {eventId: string, slug: string;}) => {
             posthog.capture('event_booked', { 
                 eventId, 
                 slug, 
-                email,
                 is_demo: isDemo,
             })
         } else {
