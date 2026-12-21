@@ -2,7 +2,6 @@ import {NextRequest, NextResponse} from "next/server";
 import {v2 as cloudinary} from 'cloudinary';
 
 import DBconnect from "@/lib/mongodb"
-import Event from "@/database/event.model";
 import { isDemoMode } from "@/lib/demo-utils";
 
 
@@ -11,7 +10,7 @@ export async function POST(req: NextRequest) {
         const sessionId = req.cookies.get('demo-session-id')?.value;
         const isDemo = isDemoMode(req.cookies);
 
-        await DBconnect(isDemo);
+        const { Event } = await DBconnect(isDemo);
 
         const formData = await req.formData();
 
@@ -19,7 +18,7 @@ export async function POST(req: NextRequest) {
 
         try {
             event = Object.fromEntries(formData.entries());
-        } catch(e) {
+        } catch {
             return NextResponse.json({ message: 'Invalid JSON data format'}, { status: 400 })
         }
 
@@ -36,7 +35,7 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json({ message: 'Tags are required' }, { status: 400 });
             }
             tags = JSON.parse(tagsData as string);
-        } catch (e) {
+        } catch {
             return NextResponse.json({ message: 'Invalid JSON for tags' }, { status: 400 });
         }
 
@@ -46,7 +45,7 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json({ message: 'Agenda is required' }, { status: 400 });
             }
             agenda = JSON.parse(agendaData as string);
-        } catch (e) {
+        } catch {
             return NextResponse.json({ message: 'Invalid JSON for agenda' }, { status: 400 });
         }
 
@@ -85,7 +84,7 @@ export async function GET(req: NextRequest) {
         const sessionId = req.cookies.get('demo-session-id')?.value;
         const isDemoActive = isDemoMode(req.cookies);
 
-        await DBconnect(isDemoActive);
+        const { Event } = await DBconnect(isDemoActive);
 
         // Filter: Global events (isDemo: false) OR permanent demo events OR current user's demo events
         const query = isDemoActive 
@@ -94,7 +93,7 @@ export async function GET(req: NextRequest) {
 
         const events = await Event.find(query).sort({ createdAt: -1 }).lean();
 
-        const serializedEvents = events.map((event: any) => ({
+        const serializedEvents = events.map((event) => ({
             ...event,
             _id: event._id.toString(),
             createdAt: event.createdAt?.toISOString(),

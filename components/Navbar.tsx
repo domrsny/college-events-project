@@ -5,7 +5,7 @@ import Image from "next/image";
 import posthog from 'posthog-js';
 import DemoToggle from "./DemoToggle";
 
-const Navbar = () => {
+const Navbar = ({ isDemo }: { isDemo: boolean }) => {
     const handleLogoClick = () => {
         posthog.capture('logo_clicked', {
             location: 'navbar',
@@ -31,7 +31,7 @@ const Navbar = () => {
                 <ul>
                     <li><Link href='/' onClick={() => handleNavClick('home')}>Home</Link></li>
                     <li><Link href='/events/create' onClick={() => handleNavClick('create_event')}>Create Event</Link></li>
-                    <li><DemoToggle /></li>
+                    <li><DemoToggle isDemo={isDemo} /></li>
                 </ul>
             </nav>
         </header>

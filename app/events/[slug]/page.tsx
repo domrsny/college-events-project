@@ -1,9 +1,9 @@
 import React from "react";
 import {notFound} from "next/navigation";
 import Image from "next/image";
+import { getBookingCount } from "@/lib/actions/booking.actions";
 import BookEvent from "@/components/BookEvent";
 import {getSimilarEventsBySlug, getEventBySlug} from "@/lib/actions/event.actions";
-import {IEvent} from "@/database";
 import EventCard from "@/components/EventCard";
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ const EventAgenda = ({ agendaItems}: { agendaItems: string[] }) => (
 
 const EventTags = ({ tags }: { tags: string[] }) => (
     <div className="flex flex-row gap-2 flex-wrap">
-        {tags.map((tag) => (
+        {[...new Set(tags)].map((tag) => (
             <div className="pill" key={tag}>{tag}</div>
         ))}
     </div>
@@ -51,7 +51,10 @@ const EventDetailsPage = async ({ params }: { params: Promise<{ slug: string}>})
 
     if(!description) return notFound()
 
-    const similarEvents: IEvent[] = await getSimilarEventsBySlug(slug);
+    const [similarEvents, bookingCount] = await Promise.all([
+        getSimilarEventsBySlug(slug),
+        getBookingCount(event._id),
+    ]);
 
 
     return (
@@ -96,7 +99,7 @@ const EventDetailsPage = async ({ params }: { params: Promise<{ slug: string}>})
                     <div className="signup-card">
                         <h2>Book Your Spot</h2>
 
-                        <BookEvent eventId={event._id.toString()} slug={event.slug}/>
+                        <BookEvent key={event._id} eventId={event._id} slug={slug} title={title} bookingCount={bookingCount} />
                     </div>
                 </aside>
             </div>
@@ -104,7 +107,7 @@ const EventDetailsPage = async ({ params }: { params: Promise<{ slug: string}>})
             <div className="flex w-full flex-col gap-4 pt-20">
                 <h2>Similar Events</h2>
                 <div className="events">
-                    {similarEvents.length > 0 && similarEvents.map((similarEvent: IEvent) => (
+                    {similarEvents.length > 0 && similarEvents.map((similarEvent) => (
                         <EventCard key={similarEvent.slug} {...similarEvent} />
                     ))}
                 </div>

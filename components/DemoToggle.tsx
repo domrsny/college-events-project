@@ -1,19 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { toggleDemoMode } from '@/lib/actions/demo.actions';
 
-export default function DemoToggle() {
+export default function DemoToggle({ isDemo }: { isDemo: boolean }) {
     const [isOpen, setIsOpen] = useState(false);
     const [code, setCode] = useState('');
-    const [status, setStatus] = useState<'demo' | 'normal' | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-
-    useEffect(() => {
-        const isOff = document.cookie.split('; ').find(row => row.startsWith('demo-mode-off='))?.split('=')[1] === 'true';
-        setStatus(isOff ? 'normal' : 'demo');
-    }, []);
 
     const handleToggle = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -23,7 +17,6 @@ export default function DemoToggle() {
         const result = await toggleDemoMode(code);
         
         if (result.success) {
-            setStatus(result.mode as 'demo' | 'normal');
             setCode('');
             setIsOpen(false);
             window.location.reload(); // Reload to apply changes across the app
@@ -39,7 +32,7 @@ export default function DemoToggle() {
                 onClick={() => setIsOpen(!isOpen)}
                 className="text-xs opacity-50 hover:opacity-100 transition-opacity"
             >
-                {status === 'demo' ? 'Demo Mode' : 'Normal Mode'}
+                {isDemo ? 'Demo Mode' : 'Normal Mode'}
             </button>
 
             {isOpen && (

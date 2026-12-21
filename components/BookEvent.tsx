@@ -1,55 +1,87 @@
-'use client'
+'use client';
 
-import {useState} from "react";
-import {createBooking} from "@/lib/actions/booking.actions";
+import { useState } from "react";
 import posthog from "posthog-js";
+import { createBooking } from "@/lib/actions/booking.actions";
+import { emailError, EVENT_CAPACITY } from "@/lib/booking";
 
-const BookEvent = ({ eventId, slug}: {eventId: string, slug: string;}) => {
+interface Props {
+    eventId: string;
+    slug: string;
+    title: string;
+    bookingCount: number | null;
+}
+
+export default function BookEvent({ eventId, slug, title, bookingCount }: Props) {
     const [email, setEmail] = useState('');
     const [submitted, setSubmitted] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const [soldOut, setSoldOut] = useState(false);
+    const full = soldOut || (bookingCount !== null && bookingCount >= EVENT_CAPACITY);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        const { success, error } = await createBooking({eventId, email})
+        if (loading || full) return;
 
-        if(success) {
+        const address = email.trim();
+        const validationError = emailError(address);
+        setError(validationError);
+        if (validationError) return;
+
+        setLoading(true);
+        try {
+            const result = await createBooking({ eventId, email: address });
+            if (!result.success) {
+                if (result.full) setSoldOut(true);
+                else setError(result.error);
+                return;
+            }
             setSubmitted(true);
-            const isDemoOff = document.cookie.split('; ').find(row => row.startsWith('demo-mode-off='))?.split('=')[1] === 'true';
-            const isDemo = process.env.NEXT_PUBLIC_DEMO_MODE === 'true' && !isDemoOff;
-
-            posthog.capture('event_booked', { 
-                eventId, 
-                slug, 
-                is_demo: isDemo,
-            })
-        } else {
-            console.error('Booking creation failed', error)
-            posthog.captureException(new Error(error || 'Booking creation failed'))
+            posthog.capture('event_booked', { eventId, slug, is_demo: result.isDemo });
+        } catch {
+            setError('Unable to complete your booking. Please try again.');
+        } finally {
+            setLoading(false);
         }
+    };
+
+    if (submitted) {
+        return (
+            <div role="status" className="bg-green-900/50 border border-green-600 rounded-lg p-4">
+                <p className="text-green-400 font-semibold">Booking Confirmed!</p>
+                <p className="text-sm text-green-300">You booked a spot for {title}.</p>
+            </div>
+        );
     }
+
+    if (full) return <p role="status">This event is full.</p>;
 
     return (
         <div id="book-event">
-            {submitted ? (
-                <p className="text-sm">Thank you for signing up!</p>
-            ): (
-                <form onSubmit={handleSubmit}>
-                    <div>
-                        <label htmlFor="email">Email Address</label>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            id="email"
-                            placeholder="Enter your email address"
-                        />
-                    </div>
-
-                    <button type="submit" className="button-submit">Submit</button>
-                </form>
+            <form onSubmit={handleSubmit} noValidate>
+                <div>
+                    <label htmlFor="email">Email Address</label>
+                    <input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        placeholder="Enter your email address"
+                        className="w-full border border-gray-600 focus:outline-none focus:ring-2 focus:ring-primary"
+                        disabled={loading}
+                    />
+                </div>
+                {error && <p role="alert" className="text-red-400">{error}</p>}
+                <button type="submit" className="button-submit disabled:opacity-60" disabled={loading}>
+                    {loading ? 'Processing...' : 'Submit'}
+                </button>
+            </form>
+            {bookingCount !== null && (
+                <span className="text-sm text-gray-400">Spots remaining: {EVENT_CAPACITY - bookingCount}</span>
             )}
-
         </div>
-    )
+    );
 }
-export default BookEvent

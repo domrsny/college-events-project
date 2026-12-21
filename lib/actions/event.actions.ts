@@ -1,9 +1,15 @@
 'use server';
 
-import Event from '@/database/event.model';
+import type { IEvent } from '@/database/event.model';
 import DBconnect from "@/lib/mongodb";
 import { cookies } from "next/headers";
 import { isDemoMode } from "@/lib/demo-utils";
+
+function eventSummary({ title, description, image, slug, venue, date, time, tags }: Pick<
+    IEvent, 'title' | 'description' | 'image' | 'slug' | 'venue' | 'date' | 'time' | 'tags'
+>) {
+    return { title, description, image, slug, venue, date, time, tags: [...new Set(tags)] };
+}
 
 export const getSimilarEventsBySlug = async (slug: string) => {
     try {
@@ -11,7 +17,7 @@ export const getSimilarEventsBySlug = async (slug: string) => {
         const sessionId = cookieStore.get('demo-session-id')?.value;
         const isDemoActive = isDemoMode(cookieStore);
 
-        await DBconnect(isDemoActive);
+        const { Event } = await DBconnect(isDemoActive);
 
         const event = await Event.findOne({ slug });
 
@@ -26,12 +32,7 @@ export const getSimilarEventsBySlug = async (slug: string) => {
 
         const events = await Event.find(query).limit(3).lean();
 
-        return events.map((event: any) => ({
-            ...event,
-            _id: event._id.toString(),
-            createdAt: event.createdAt?.toISOString(),
-            updatedAt: event.updatedAt?.toISOString(),
-        }));
+        return events.map(eventSummary);
     } catch {
         return [];
     }
@@ -43,7 +44,7 @@ export const getAllEvents = async () => {
         const sessionId = cookieStore.get('demo-session-id')?.value;
         const isDemoActive = isDemoMode(cookieStore);
 
-        await DBconnect(isDemoActive);
+        const { Event } = await DBconnect(isDemoActive);
 
         // Filter: Global events (isDemo: false) OR permanent demo events OR current user's demo events
         const query = isDemoActive 
@@ -52,12 +53,7 @@ export const getAllEvents = async () => {
 
         const events = await Event.find(query).sort({ createdAt: -1 }).lean();
 
-        return events.map((event: any) => ({
-            ...event,
-            _id: event._id.toString(),
-            createdAt: event.createdAt?.toISOString(),
-            updatedAt: event.updatedAt?.toISOString(),
-        }));
+        return events.map(eventSummary);
     } catch (e) {
         console.error('Error fetching events:', e);
         return [];
@@ -70,22 +66,22 @@ export const getEventBySlug = async (slug: string) => {
         const sessionId = cookieStore.get('demo-session-id')?.value;
         const isDemoActive = isDemoMode(cookieStore);
 
-        await DBconnect(isDemoActive);
+        const { Event } = await DBconnect(isDemoActive);
 
         const event = await Event.findOne({ slug }).lean();
 
         if (!event) return null;
 
         // Security check for demo mode: if it's a demo event, it must belong to current session or be permanent
-        if (isDemoActive && (event as any).isDemo && !(event as any).isPermanent && (event as any).sessionId !== sessionId) {
+        if (isDemoActive && event.isDemo && !event.isPermanent && event.sessionId !== sessionId) {
             return null;
         }
 
         return {
             ...event,
-            _id: (event as any)._id.toString(),
-            createdAt: (event as any).createdAt?.toISOString(),
-            updatedAt: (event as any).updatedAt?.toISOString(),
+            _id: event._id.toString(),
+            createdAt: event.createdAt?.toISOString(),
+            updatedAt: event.updatedAt?.toISOString(),
         };
     } catch (e) {
         console.error('Error fetching event by slug:', e);
