@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import DBconnect from "@/lib/mongodb";
-import Event from "@/database/event.model";
 import { isDemoMode } from "@/lib/demo-utils";
 
 /**
@@ -31,7 +30,7 @@ export async function GET(
     const isDemoActive = isDemoMode(req.cookies);
 
     // Connect to the database
-    await DBconnect(isDemoActive);
+    const { Event } = await DBconnect(isDemoActive);
 
     // Query the database for the event with the matching slug
     const event = await Event.findOne({ slug }).lean();
@@ -45,7 +44,7 @@ export async function GET(
     }
 
     // Security check for demo mode: if it's a demo event, it must belong to current session
-    if ((event as any).isDemo && (!isDemoActive || (event as any).sessionId !== sessionId)) {
+    if (event.isDemo && (!isDemoActive || event.sessionId !== sessionId)) {
       return NextResponse.json(
         { message: "Access denied to this demo event" },
         { status: 403 }
@@ -55,9 +54,9 @@ export async function GET(
     // Convert _id and dates to string to ensure safe serialization
     const serializedEvent = {
       ...event,
-      _id: (event as any)._id.toString(),
-      createdAt: (event as any).createdAt?.toISOString(),
-      updatedAt: (event as any).updatedAt?.toISOString(),
+      _id: event._id.toString(),
+      createdAt: event.createdAt?.toISOString(),
+      updatedAt: event.updatedAt?.toISOString(),
     };
 
     // Return the found event

@@ -11,9 +11,10 @@ interface Props {
     venue: string;
     date: string;
     time: string;
+    tags?: string[];
 }
 
-const EventCard = ({ title, image, slug, venue, date, time}: Props) => {
+const EventCard = ({ title, image, slug, venue, date, time, tags = []}: Props) => {
     const handleClick = () => {
         posthog.capture('event_card_clicked', {
             event_title: title,
@@ -25,7 +26,7 @@ const EventCard = ({ title, image, slug, venue, date, time}: Props) => {
     };
 
     return (
-        <Link href={`/events/${slug}`} id="event-card" onClick={handleClick}>
+        <Link href={`/events/${slug}`} className="event-card" onClick={handleClick}>
             <Image src={image} alt={title} width={410} height={300} className="poster" />
 
             <div className="flex flex-row gap-2">
@@ -45,7 +46,18 @@ const EventCard = ({ title, image, slug, venue, date, time}: Props) => {
                     <p>{time}</p>
                 </div>
             </div>
+
+            {tags.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-2">
+                    {tags.map((tag) => (
+                        <span key={tag} className="px-2 py-0.5 text-xs bg-gray-800 rounded border border-gray-700">
+                            {tag}
+                        </span>
+                    ))}
+                </div>
+            )}
         </Link>
     )
 }
+
 export default EventCard

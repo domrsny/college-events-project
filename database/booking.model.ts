@@ -6,6 +6,7 @@ import mongoose, { Schema, Document, Model, Types } from 'mongoose';
 export interface IBooking extends Document {
   eventId: Types.ObjectId;
   email: string;
+  spot?: number;
   isDemo?: boolean;
   sessionId?: string;
   createdAt: Date;
@@ -20,6 +21,7 @@ const bookingSchema = new Schema<IBooking>(
       required: [true, 'Event ID is required'],
       index: true,
     },
+    spot: { type: Number },
     email: {
       type: String,
       required: [true, 'Email is required'],
@@ -36,6 +38,12 @@ const bookingSchema = new Schema<IBooking>(
   }
 );
 
+// Existing bookings have no spot number and still count toward capacity.
+bookingSchema.index(
+  { eventId: 1, isDemo: 1, sessionId: 1, spot: 1 },
+  { unique: true, partialFilterExpression: { spot: { $exists: true } } }
+);
+
 // TTL index for demo data - expires after 24 hours
 bookingSchema.index({ createdAt: 1 }, { expireAfterSeconds: 86400, partialFilterExpression: { isDemo: true } });
 
@@ -44,7 +52,7 @@ bookingSchema.index({ createdAt: 1 }, { expireAfterSeconds: 86400, partialFilter
  */
 bookingSchema.pre('save', async function () {
   const booking = this as IBooking;
-  const Event = mongoose.model('Event');
+  const Event = this.$model('Event');
   const eventExists = await Event.exists({ _id: booking.eventId });
   
   if (!eventExists) {
